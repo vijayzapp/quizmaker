@@ -1,5 +1,5 @@
 Date created: 2026-08-31
-Date last modified: 2026-08-31 (Phase 0 merged into Phase 1)
+Date last modified: 2026-08-31 (Phase 4 complete)
 
 # Register, Login, Logout - Technical PRD
 
@@ -515,9 +515,11 @@ src/app/mcqs/page.test.tsx                 # Phase 4 MCQ stub UI
 
 ---
 
-### Phase 4: UI Pages - PLANNED
+### Phase 4: UI Pages - COMPLETED
 
 **Objective:** Teachers can register, log in, log out, and land on the MCQ stub.
+
+**UI approach:** Pages use **shadcn/ui blocks** (Tailwind CSS) composed from installed primitives in `src/components/ui/`. Auth logic lives in client form components; route pages are thin server wrappers.
 
 **TDD entry:** Run `npm run test:phase4` — all tests red.
 
@@ -527,15 +529,35 @@ src/app/mcqs/page.test.tsx                 # Phase 4 MCQ stub UI
 2. Build `/login` page with form and client-side password hashing.
 3. Build `/mcqs` stub page with logout action.
 4. Update home page navigation links.
-5. Use existing shadcn/ui components (`Button`, `Input`, `Field`, `Card`, `Label`).
+5. Use shadcn/ui components (`Button`, `Input`, `Field`, `Card`) via `SignupForm` and `LoginForm` block components.
 6. Re-run `npm run test:phase4` until green.
 
 **Deliverables:**
 
+- `src/components/signup-form.tsx` — shadcn signup block + register API wiring
+- `src/components/login-form.tsx` — shadcn login block + login API wiring
 - `src/app/register/page.tsx`
 - `src/app/login/page.tsx`
 - `src/app/mcqs/page.tsx`
 - Updated `src/app/page.tsx`
+
+**shadcn block mapping:**
+
+| Route | Page wrapper | Form component | shadcn primitives |
+|-------|--------------|----------------|-------------------|
+| `/register` | centered layout (`min-h-svh`) | `SignupForm` | `Card`, `Field`, `FieldGroup`, `FieldLabel`, `FieldDescription`, `FieldError`, `Input`, `Button` |
+| `/login` | centered layout (`min-h-svh`) | `LoginForm` | `Card`, `Field`, `FieldGroup`, `FieldLabel`, `FieldDescription`, `FieldError`, `Input`, `Button` |
+| `/mcqs` | centered layout | inline stub | `Card`, `CardDescription`, `Button` |
+
+**Adaptations from starter blocks:**
+
+- Signup block split **Full Name** into **First Name** and **Last Name** (PRD requirement).
+- Signup block adds **Username** field (PRD requirement).
+- Login block uses **Username or Email** identifier instead of email-only.
+- **Google OAuth buttons removed** (out of scope).
+- **Forgot password** link removed (out of scope).
+- Forms hash password client-side via `hashPasswordClient` before `fetch`.
+- Successful auth stores user in `sessionStorage` (`quizmaker:user`) and redirects to `/mcqs`.
 
 **Tests:**
 
@@ -605,6 +627,8 @@ src/app/mcqs/page.test.tsx                 # Phase 4 MCQ stub UI
 | `src/app/api/auth/register/route.test.ts` | Phase 3 register endpoint tests |
 | `src/app/api/auth/login/route.test.ts` | Phase 3 login endpoint tests |
 | `src/app/api/auth/logout/route.test.ts` | Phase 3 logout endpoint tests |
+| `src/components/signup-form.tsx` | Phase 4 register form (shadcn block) |
+| `src/components/login-form.tsx` | Phase 4 login form (shadcn block) |
 | `src/app/register/page.test.tsx` | Phase 4 register page tests |
 | `src/app/login/page.test.tsx` | Phase 4 login page tests |
 | `src/app/mcqs/page.test.tsx` | Phase 4 MCQ stub page tests |
@@ -679,18 +703,18 @@ Each criterion maps to one or more automated tests (see phase tables above) unle
 - [x] **Phase 1:** `npm run test:phase1` passes — Vitest harness configured, D1 database created, `users` migration applies locally, typed `DB` binding; Phase 2–4 tests exist and fail
 - [x] **Phase 2:** `npm run test:phase2` passes — password hashing, UserService CRUD, duplicate rejection, no hash leakage
 - [x] **Phase 3:** `npm run test:phase3` passes — register/login/logout endpoints with correct status codes and response shapes
-- [ ] **Phase 4:** `npm run test:phase4` passes — register/login forms, client-side hashing, redirects, MCQ stub, logout
-- [ ] A teacher can register with first name, last name, username, email, and password
-- [ ] Duplicate username or email returns a 409 error on register
-- [ ] Passwords are never stored in plaintext; only `password_hash` is persisted
-- [ ] Client hashes password before sending on register and login requests
-- [ ] A registered teacher can log in with username or email plus password
-- [ ] Invalid login credentials return 401 with a generic error message
-- [ ] Successful register redirects the user to `/mcqs`
-- [ ] Successful login redirects the user to `/mcqs`
-- [ ] `/mcqs` displays stub content and a working logout button
-- [ ] Logout returns success and redirects to `/login`
-- [ ] `UserService` supports create, update, delete, and read operations
+- [x] **Phase 4:** `npm run test:phase4` passes — register/login forms, client-side hashing, redirects, MCQ stub, logout
+- [x] A teacher can register with first name, last name, username, email, and password
+- [x] Duplicate username or email returns a 409 error on register
+- [x] Passwords are never stored in plaintext; only `password_hash` is persisted
+- [x] Client hashes password before sending on register and login requests
+- [x] A registered teacher can log in with username or email plus password
+- [x] Invalid login credentials return 401 with a generic error message
+- [x] Successful register redirects the user to `/mcqs`
+- [x] Successful login redirects the user to `/mcqs`
+- [x] `/mcqs` displays stub content and a working logout button
+- [x] Logout returns success and redirects to `/login`
+- [x] `UserService` supports create, update, delete, and read operations
 - [ ] `npm run test` — full suite green
 - [ ] `npm run lint` passes
 - [ ] `npm run build` passes
@@ -818,11 +842,29 @@ When working with this PRD:
 ## Current Status
 
 **Last Updated:** 2026-08-31
-**Current Phase:** Phase 4 - UI Pages
-**Status:** PLANNED (Phase 3 complete — awaiting review)
-**Next Steps:** Review Phase 3, then at user direction commit to feature branch; proceed to Phase 4 on approval
+**Current Phase:** Phase 5 - Verification
+**Status:** IN PROGRESS (Phases 1–4 complete)
+**Next Steps:** Run full test suite, lint, build, and manual preview smoke test (Phase 5)
 
-**Phase 3 results:**
-- `npm run test:phase3` — 11/11 passed
+### Phase progress
+
+| Phase | Name | Status | Test gate |
+|-------|------|--------|-----------|
+| 1 | Test Infrastructure and Database | COMPLETED | `test:phase1` green |
+| 2 | User Service and Password Utilities | COMPLETED | `test:phase2` green |
+| 3 | Auth API Endpoints | COMPLETED | `test:phase3` green |
+| 4 | UI Pages | COMPLETED | `test:phase4` 11/11 |
+| 5 | Verification | PLANNED | full suite + preview |
+
+**Overall:** 4 of 5 phases complete (80%)
+
+### Acceptance criteria progress
+
+- **Checked:** 15 / 19 (Phases 1–4 and all feature-level auth criteria)
+- **Remaining (Phase 5):** full suite green, lint, build, manual preview
+
+### Phase 4 results
+
+- `npm run test:phase4` — 11/11 passed
 - `npm run lint` — passed
 - `npm run build` — passed
