@@ -89,6 +89,20 @@ describe("Phase 3: POST /api/auth/register", () => {
 		expect(data.error).toBeTruthy();
 	});
 
+	it("returns 409 for D1-style unique constraint errors", async () => {
+		mockCreateUser.mockRejectedValue({
+			message:
+				"UNIQUE constraint failed: users.email: SQLITE_CONSTRAINT (extended: SQLITE_CONSTRAINT_UNIQUE)",
+		});
+
+		const response = await POST(createRequest(validBody));
+		const data = await response.json();
+
+		expect(response.status).toBe(409);
+		expect(data.success).toBe(false);
+		expect(data.error).toMatch(/already exists/i);
+	});
+
 	it("never returns password_hash in the response body", async () => {
 		mockCreateUser.mockResolvedValue({
 			id: "user-1",

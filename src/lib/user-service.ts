@@ -1,4 +1,5 @@
 import { getCloudflareContext } from "@opennextjs/cloudflare";
+import { isUniqueConstraintError } from "@/lib/auth-validation";
 import { hashPassword, verifyPassword as verifyStoredPassword } from "@/lib/password";
 import type {
 	AuthUser,
@@ -165,14 +166,6 @@ export class UserService {
 		const result = await this.db.prepare(sql).bind(value).all<UserRow>();
 		return result.results[0] ?? null;
 	}
-}
-
-function isUniqueConstraintError(error: unknown): boolean {
-	if (!(error instanceof Error)) {
-		return false;
-	}
-
-	return /unique constraint failed/i.test(error.message);
 }
 
 export async function createUserService(): Promise<UserService> {
