@@ -1,5 +1,5 @@
 {
-	"name": "next",
+	"name": "quizmaker",
 	"version": "0.1.0",
 	"private": true,
 	"scripts": {
@@ -7,6 +7,12 @@
 		"build": "next build",
 		"start": "next start",
 		"lint": "eslint .",
+		"test": "vitest run",
+		"test:watch": "vitest",
+		"test:phase1": "vitest run tests/phase1",
+		"test:phase2": "vitest run src/lib/password.test.ts src/lib/password-client.test.ts src/lib/user-service.test.ts",
+		"test:phase3": "vitest run src/app/api/auth",
+		"test:phase4": "vitest run src/app/register src/app/login src/app/mcqs",
 		"deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy",
 		"upload": "opennextjs-cloudflare build && opennextjs-cloudflare upload",
 		"preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
@@ -26,14 +32,22 @@
 	},
 	"devDependencies": {
 		"@tailwindcss/postcss": "^4",
+		"@testing-library/dom": "^10.4.1",
+		"@testing-library/jest-dom": "^7.0.1",
+		"@testing-library/react": "^16.3.3",
+		"@testing-library/user-event": "^14.6.6",
 		"@types/node": "^22.19.0",
 		"@types/react": "^19",
 		"@types/react-dom": "^19",
+		"@vitejs/plugin-react": "^6.1.1",
 		"eslint": "^9",
 		"eslint-config-next": "16.2.12",
+		"jsdom": "^30.0.1",
 		"shadcn": "^4.16.1",
 		"tailwindcss": "^4",
 		"typescript": "^5",
+		"vite-tsconfig-paths": "^6.1.1",
+		"vitest": "^4.1.11",
 		"wrangler": "^4.118.0"
 	}
 }
