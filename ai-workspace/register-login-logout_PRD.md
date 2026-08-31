@@ -463,7 +463,7 @@ src/app/mcqs/page.test.tsx                 # Phase 4 MCQ stub UI
 
 ---
 
-### Phase 3: Auth API Endpoints - PLANNED
+### Phase 3: Auth API Endpoints - COMPLETED
 
 **Objective:** Register, login, and logout routes are wired to `UserService`.
 
@@ -678,7 +678,7 @@ Each criterion maps to one or more automated tests (see phase tables above) unle
 
 - [x] **Phase 1:** `npm run test:phase1` passes — Vitest harness configured, D1 database created, `users` migration applies locally, typed `DB` binding; Phase 2–4 tests exist and fail
 - [x] **Phase 2:** `npm run test:phase2` passes — password hashing, UserService CRUD, duplicate rejection, no hash leakage
-- [ ] **Phase 3:** `npm run test:phase3` passes — register/login/logout endpoints with correct status codes and response shapes
+- [x] **Phase 3:** `npm run test:phase3` passes — register/login/logout endpoints with correct status codes and response shapes
 - [ ] **Phase 4:** `npm run test:phase4` passes — register/login forms, client-side hashing, redirects, MCQ stub, logout
 - [ ] A teacher can register with first name, last name, username, email, and password
 - [ ] Duplicate username or email returns a 409 error on register
@@ -818,11 +818,11 @@ When working with this PRD:
 ## Current Status
 
 **Last Updated:** 2026-08-31
-**Current Phase:** Phase 3 - Auth API Endpoints
-**Status:** PLANNED (Phase 2 complete — awaiting review)
-**Next Steps:** Review Phase 2, then at user direction commit to feature branch; proceed to Phase 3 on approval
+**Current Phase:** Phase 4 - UI Pages
+**Status:** PLANNED (Phase 3 complete — awaiting review)
+**Next Steps:** Review Phase 3, then at user direction commit to feature branch; proceed to Phase 4 on approval
 
-**Phase 2 results:**
-- `npm run test:phase2` — 14/14 passed
+**Phase 3 results:**
+- `npm run test:phase3` — 11/11 passed
 - `npm run lint` — passed
 - `npm run build` — passed
