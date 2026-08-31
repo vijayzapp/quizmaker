@@ -1,5 +1,5 @@
 Date created: 2026-08-31
-Date last modified: 2026-08-31 (Phase 4 complete)
+Date last modified: 2026-08-31 (Phase 5 complete — feature shipped)
 
 # Register, Login, Logout - Technical PRD
 
@@ -591,7 +591,7 @@ src/app/mcqs/page.test.tsx                 # Phase 4 MCQ stub UI
 
 ---
 
-### Phase 5: Verification - PLANNED
+### Phase 5: Verification - COMPLETED
 
 **Objective:** Full suite green, lint and build pass, and manual smoke test against local Workers runtime.
 
@@ -715,10 +715,10 @@ Each criterion maps to one or more automated tests (see phase tables above) unle
 - [x] `/mcqs` displays stub content and a working logout button
 - [x] Logout returns success and redirects to `/login`
 - [x] `UserService` supports create, update, delete, and read operations
-- [ ] `npm run test` — full suite green
-- [ ] `npm run lint` passes
-- [ ] `npm run build` passes
-- [ ] **Manual (Phase 5):** `npm run preview` — end-to-end auth flow works against local D1
+- [x] `npm run test` — full suite green
+- [x] `npm run lint` passes
+- [x] `npm run build` passes
+- [x] **Manual (Phase 5):** `npm run preview` — end-to-end auth flow works against local D1
 
 ---
 
@@ -842,9 +842,9 @@ When working with this PRD:
 ## Current Status
 
 **Last Updated:** 2026-08-31
-**Current Phase:** Phase 5 - Verification
-**Status:** IN PROGRESS (Phases 1–4 complete)
-**Next Steps:** Run full test suite, lint, build, and manual preview smoke test (Phase 5)
+**Current Phase:** — (all phases complete)
+**Status:** COMPLETED
+**Next Steps:** Merge feature branch; apply remote D1 migration before production auth testing if not already done
 
 ### Phase progress
 
@@ -854,17 +854,21 @@ When working with this PRD:
 | 2 | User Service and Password Utilities | COMPLETED | `test:phase2` green |
 | 3 | Auth API Endpoints | COMPLETED | `test:phase3` green |
 | 4 | UI Pages | COMPLETED | `test:phase4` 11/11 |
-| 5 | Verification | PLANNED | full suite + preview |
+| 5 | Verification | COMPLETED | full suite + preview |
 
-**Overall:** 4 of 5 phases complete (80%)
+**Overall:** 5 of 5 phases complete (100%)
 
 ### Acceptance criteria progress
 
-- **Checked:** 15 / 19 (Phases 1–4 and all feature-level auth criteria)
-- **Remaining (Phase 5):** full suite green, lint, build, manual preview
+- **Checked:** 19 / 19 — all acceptance criteria met
 
-### Phase 4 results
+### Phase 5 results
 
-- `npm run test:phase4` — 11/11 passed
+- `npm run test` — 42/42 passed (11 test files)
 - `npm run lint` — passed
 - `npm run build` — passed
+- `npm run preview` — local Workers runtime on `http://127.0.0.1:8787`
+  - Register → 201 with user payload (local D1)
+  - Login → 200 with user payload
+  - Logout → 200 `{ success: true }`
+  - Pages `/`, `/register`, `/login`, `/mcqs` → 200
