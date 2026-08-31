@@ -407,7 +407,7 @@ src/app/mcqs/page.test.tsx                 # Phase 4 MCQ stub UI
 
 ---
 
-### Phase 2: User Service and Password Utilities - PLANNED
+### Phase 2: User Service and Password Utilities - COMPLETED
 
 **Objective:** Server-side data layer and hashing utilities are complete and testable.
 
@@ -677,7 +677,7 @@ export async function POST(request: Request) {
 Each criterion maps to one or more automated tests (see phase tables above) unless marked manual.
 
 - [x] **Phase 1:** `npm run test:phase1` passes — Vitest harness configured, D1 database created, `users` migration applies locally, typed `DB` binding; Phase 2–4 tests exist and fail
-- [ ] **Phase 2:** `npm run test:phase2` passes — password hashing, UserService CRUD, duplicate rejection, no hash leakage
+- [x] **Phase 2:** `npm run test:phase2` passes — password hashing, UserService CRUD, duplicate rejection, no hash leakage
 - [ ] **Phase 3:** `npm run test:phase3` passes — register/login/logout endpoints with correct status codes and response shapes
 - [ ] **Phase 4:** `npm run test:phase4` passes — register/login forms, client-side hashing, redirects, MCQ stub, logout
 - [ ] A teacher can register with first name, last name, username, email, and password
@@ -818,13 +818,11 @@ When working with this PRD:
 ## Current Status
 
 **Last Updated:** 2026-08-31
-**Current Phase:** Phase 2 - User Service and Password Utilities
-**Status:** PLANNED (Phase 1 complete — awaiting review)
-**Next Steps:** Review Phase 1, then at user direction create feature branch and commit; proceed to Phase 2 on approval
+**Current Phase:** Phase 3 - Auth API Endpoints
+**Status:** PLANNED (Phase 2 complete — awaiting review)
+**Next Steps:** Review Phase 2, then at user direction commit to feature branch; proceed to Phase 3 on approval
 
-**Phase 1 results:**
-- `npm run test:phase1` — 3/3 passed
-- `npm run test` — Phase 2–4 tests fail as expected (missing production code)
+**Phase 2 results:**
+- `npm run test:phase2` — 14/14 passed
 - `npm run lint` — passed
 - `npm run build` — passed
-- D1 database `quizmaker-db` created (remote resource; migration applied locally only)
