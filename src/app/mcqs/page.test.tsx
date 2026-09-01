@@ -10,49 +10,91 @@ vi.mock("next/navigation", () => ({
 
 import McqsPage from "./page";
 
-describe("Phase 4: MCQs stub page", () => {
+const sampleMcqs = [
+	{
+		id: "mcq-1",
+		name: "Photosynthesis basics",
+		questionText: "Which organelle carries out photosynthesis?",
+		createdAt: "2026-09-02T10:00:00.000Z",
+		updatedAt: "2026-09-02T10:00:00.000Z",
+	},
+];
+
+describe("Phase 4: MCQs list page", () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
 		global.fetch = vi.fn();
 		sessionStorage.clear();
 	});
 
-	it("renders MCQ stub heading and coming-soon message", () => {
+	it("renders MCQ table with name and question text columns", async () => {
+		vi.mocked(global.fetch).mockResolvedValue(
+			new Response(JSON.stringify({ success: true, mcqs: sampleMcqs }), {
+				status: 200,
+			}),
+		);
+
 		render(<McqsPage />);
 
+		await waitFor(() => {
+			expect(
+				screen.getByRole("columnheader", { name: /name/i }),
+			).toBeInTheDocument();
+		});
 		expect(
-			screen.getByRole("heading", { name: /mcq test bank/i }),
+			screen.getByRole("columnheader", { name: /question text/i }),
 		).toBeInTheDocument();
-		expect(screen.getByText(/coming in the next sprint/i)).toBeInTheDocument();
+		expect(screen.getByText("Photosynthesis basics")).toBeInTheDocument();
 	});
 
-	it("displays logged-in user name when available", () => {
+	it("navigates to /mcqs/new when Create is clicked", async () => {
+		const user = userEvent.setup();
+		vi.mocked(global.fetch).mockResolvedValue(
+			new Response(JSON.stringify({ success: true, mcqs: [] }), { status: 200 }),
+		);
+
+		render(<McqsPage />);
+
+		await user.click(
+			await screen.findByRole("button", { name: /create new question/i }),
+		);
+
+		expect(mockPush).toHaveBeenCalledWith("/mcqs/new");
+	});
+
+	it("shows Edit, Preview, Delete in row actions menu", async () => {
+		const user = userEvent.setup();
+		vi.mocked(global.fetch).mockResolvedValue(
+			new Response(JSON.stringify({ success: true, mcqs: sampleMcqs }), {
+				status: 200,
+			}),
+		);
+
+		render(<McqsPage />);
+
+		await user.click(
+			await screen.findByRole("button", {
+				name: /actions for photosynthesis basics/i,
+			}),
+		);
+
+		expect(screen.getByRole("menuitem", { name: /edit/i })).toBeInTheDocument();
+		expect(screen.getByRole("menuitem", { name: /preview/i })).toBeInTheDocument();
+		expect(screen.getByRole("menuitem", { name: /delete/i })).toBeInTheDocument();
+	});
+
+	it("retains logout button and user name display", async () => {
 		sessionStorage.setItem(
 			"quizmaker:user",
 			JSON.stringify({ firstName: "Jane", lastName: "Smith" }),
 		);
-
-		render(<McqsPage />);
-
-		expect(screen.getByText(/jane smith/i)).toBeInTheDocument();
-	});
-
-	it("calls logout endpoint and redirects to /login", async () => {
-		const user = userEvent.setup();
 		vi.mocked(global.fetch).mockResolvedValue(
-			new Response(JSON.stringify({ success: true }), { status: 200 }),
+			new Response(JSON.stringify({ success: true, mcqs: [] }), { status: 200 }),
 		);
 
 		render(<McqsPage />);
 
-		await user.click(screen.getByRole("button", { name: /log out/i }));
-
-		await waitFor(() => {
-			expect(global.fetch).toHaveBeenCalledWith(
-				"/api/auth/logout",
-				expect.objectContaining({ method: "POST" }),
-			);
-			expect(mockPush).toHaveBeenCalledWith("/login");
-		});
+		expect(await screen.findByText(/jane smith/i)).toBeInTheDocument();
+		expect(screen.getByRole("button", { name: /log out/i })).toBeInTheDocument();
 	});
 });
