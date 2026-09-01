@@ -509,7 +509,7 @@ src/app/mcqs/[id]/preview/page.test.tsx     # Phase 4 preview page
 
 ---
 
-### Phase 2: McqService and Validation - PLANNED
+### Phase 2: McqService and Validation - COMPLETED
 
 **Objective:** Server-side data layer for MCQs, choices, and attempts is complete and testable.
 
@@ -556,6 +556,12 @@ src/app/mcqs/[id]/preview/page.test.tsx     # Phase 4 preview page
 | `recordAttempt rejects choice not belonging to MCQ` | Choice ownership validation |
 
 **Status gate:** `npm run test:mcq:phase2` passes.
+
+**Phase 2 results (2026-09-02):**
+
+- `npm run test:mcq:phase2` — 15/15 passed
+- `npm run lint` — passed
+- `npm run build` — passed
 
 ---
 
@@ -778,7 +784,7 @@ const isCorrect = choice?.is_correct === 1;
 Each criterion maps to one or more automated tests unless marked manual.
 
 - [x] **Phase 1:** `npm run test:mcq:phase1` passes — MCQ migration file exists with required tables; Phase 2–4 MCQ tests exist and fail
-- [ ] **Phase 2:** `npm run test:mcq:phase2` passes — validation rules, McqService CRUD, attempt recording
+- [x] **Phase 2:** `npm run test:mcq:phase2` passes — validation rules, McqService CRUD, attempt recording
 - [ ] **Phase 3:** `npm run test:mcq:phase3` passes — all MCQ API endpoints with correct status codes
 - [ ] **Phase 4:** `npm run test:mcq:phase4` passes — list, create, edit, preview, delete UI flows
 - [ ] A teacher sees an MCQ table at `/mcqs` with name and question text columns
@@ -895,25 +901,25 @@ When working with this PRD:
 ## Current Status
 
 **Last Updated:** 2026-09-02
-**Current Phase:** Phase 2 — McqService and Validation
-**Status:** IN PROGRESS (Phase 1 complete)
-**Next Steps:** User review Phase 1; begin Phase 2 when directed
+**Current Phase:** Phase 3 — MCQ API Endpoints
+**Status:** IN PROGRESS (Phase 2 complete)
+**Next Steps:** User review Phase 2; begin Phase 3 when directed
 
 ### Phase progress
 
 | Phase | Name | Status | Test gate |
 |-------|------|--------|-----------|
 | 1 | Test Infrastructure and Database | COMPLETED | `test:mcq:phase1` green |
-| 2 | McqService and Validation | PLANNED | `test:mcq:phase2` |
+| 2 | McqService and Validation | COMPLETED | `test:mcq:phase2` green |
 | 3 | MCQ API Endpoints | PLANNED | `test:mcq:phase3` |
 | 4 | UI Pages and Components | PLANNED | `test:mcq:phase4` |
 | 5 | Verification | PLANNED | full suite + preview |
 
-**Overall:** 1 of 5 phases complete (20%)
+**Overall:** 2 of 5 phases complete (40%)
 
 ### Acceptance criteria progress
 
-- **Checked:** 1 / 17
+- **Checked:** 2 / 17
 
 ### Draft artifacts (pre-Phase 1)
 
