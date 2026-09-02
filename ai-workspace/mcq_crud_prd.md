@@ -1,11 +1,15 @@
 Date created: 2026-09-02
-Date last modified: 2026-09-02 (GET /api/mcqs/[id] response documented)
+Date last modified: 2026-09-02 (feature complete — verified local and production)
 
 # MCQ Create, Read, Update, Delete - Technical PRD
+
+**Status: COMPLETE** — All five phases shipped. Branch `feature/mcq-crud` pushed and deployed to production. User-verified on local (`npm run dev` / `npm run preview`) and https://aisprints-starter.vijay-quizmaker.workers.dev
 
 ## Overview/Problem
 
 Teachers who have registered and signed in land on a stub page at `/mcqs` with no way to build or manage quiz content. The collaborative test bank described in the product vision requires a shared set of multiple-choice questions that educators can create, edit, preview, and delete. Without CRUD operations on MCQs—and without a place to record student/teacher attempts—there is no test bank to collaborate on and no way to validate that questions work as intended.
+
+**Delivered:** Signed-in teachers can list, create, edit, preview (with attempt submission), and delete MCQs from `/mcqs` and related pages. Data persists in D1 (`mcqs`, `mcq_choices`, `mcq_attempts`). Auth sprint behavior (login, logout, sessionStorage user context) is preserved.
 
 ---
 
@@ -565,7 +569,7 @@ src/app/mcqs/[id]/preview/page.test.tsx     # Phase 4 preview page
 
 ---
 
-### Phase 3: MCQ API Endpoints - COMPLETED (local, pending review)
+### Phase 3: MCQ API Endpoints - COMPLETED
 
 **Objective:** CRUD and attempt routes are wired to `McqService`.
 
@@ -616,14 +620,15 @@ src/app/mcqs/[id]/preview/page.test.tsx     # Phase 4 preview page
 
 **Status gate:** `npm run test:mcq:phase3` passes.
 
-**Phase 3 results (2026-09-02, local — not yet committed):**
+**Phase 3 results (2026-09-02):**
 
 - `npm run test:mcq:phase3` — 12/12 passed
 - `npm run build` — passed
+- Committed in `0b291b7`, pushed on `feature/mcq-crud`
 
 ---
 
-### Phase 4: UI Pages and Components - COMPLETED (local, pending review)
+### Phase 4: UI Pages and Components - COMPLETED
 
 **Objective:** Teachers can list, create, edit, preview, and delete MCQs from the browser.
 
@@ -705,10 +710,12 @@ src/app/mcqs/[id]/preview/page.test.tsx     # Phase 4 preview page
 - `npm run test:mcq:phase4` — 16/16 passed
 - `npm run lint` — passed
 - `npm run build` — passed
+- Committed in `aff4212`, pushed and deployed to production (2026-09-02)
+- **Attempt route note:** Primary endpoint is `POST /api/mcqs/attempt/[id]` (Turbopack dev does not register `/api/mcqs/[id]/attempt`; legacy re-export kept for production build compatibility)
 
 ---
 
-### Phase 5: Verification - PLANNED
+### Phase 5: Verification - COMPLETED
 
 **Objective:** Full suite green, lint and build pass, manual smoke test on local Workers runtime.
 
@@ -725,6 +732,18 @@ src/app/mcqs/[id]/preview/page.test.tsx     # Phase 4 preview page
 - Full test suite green
 - Lint and build green
 - Manual test notes in Current Status section
+
+**Results:**
+
+- `npm run test` — 83/83 passed (22 test files)
+- `npm run lint` — passed
+- `npm run build` — passed
+- `npm run preview` — smoke tested on `http://127.0.0.1:8787`:
+  - Login/logout OK
+  - Create MCQ → list → get → update → delete OK
+  - Attempt via `POST /api/mcqs/attempt/[id]` returns `isCorrect: true`
+  - D1 `mcq_attempts` row confirmed with `selected_choice_id` and `is_correct`
+- **Production:** User-verified on https://aisprints-starter.vijay-quizmaker.workers.dev — create, list, edit, delete, and preview flows working (migration `0002_create_mcq_tables.sql` applied to remote D1)
 
 ---
 
@@ -805,12 +824,12 @@ Each criterion maps to one or more automated tests unless marked manual.
 - [x] Edit page shows read-only ID and timestamps
 - [x] Preview page lets the user submit an attempt and shows correct/incorrect
 - [x] Delete removes the MCQ from the list
-- [ ] Attempts persist `selected_choice_id` and `is_correct` in `mcq_attempts`
+- [x] Attempts persist `selected_choice_id` and `is_correct` in `mcq_attempts`
 - [x] Logout on `/mcqs` still works (auth sprint behavior preserved)
-- [ ] `npm run test` — full suite green
-- [ ] `npm run lint` passes
-- [ ] `npm run build` passes
-- [ ] **Manual (Phase 5):** `npm run preview` — end-to-end MCQ CRUD against local D1
+- [x] `npm run test` — full suite green
+- [x] `npm run lint` passes
+- [x] `npm run build` passes
+- [x] **Manual (Phase 5):** `npm run preview` — end-to-end MCQ CRUD against local D1
 
 ---
 
@@ -905,16 +924,18 @@ When working with this PRD:
 7. Never apply D1 migrations with `--remote`.
 8. Do not break existing auth tests.
 9. Read `.cursor/skills/testing/SKILL.md` before writing or modifying tests.
-10. **Wait for user direction** before starting each phase — the user will guide phase execution as with the auth PRD.
+10. **This feature is complete.** Do not start new MCQ CRUD work from this PRD unless the user opens a follow-up scope. See Current Status for verification results.
 
 ---
 
 ## Current Status
 
 **Last Updated:** 2026-09-02
-**Current Phase:** Phase 4 — UI Pages and Components
-**Status:** COMPLETED locally (pending review and commit)
-**Next Steps:** User review Phase 4; commit and push when approved; then Phase 5 verification
+**Current Phase:** — (all phases complete)
+**Status:** COMPLETED
+**Branch:** `feature/mcq-crud` (pushed; deployed to production)
+**Production URL:** https://aisprints-starter.vijay-quizmaker.workers.dev
+**Next Steps:** None for this PRD. Merge `feature/mcq-crud` when ready.
 
 ### Phase progress
 
@@ -923,20 +944,34 @@ When working with this PRD:
 | 1 | Test Infrastructure and Database | COMPLETED | `test:mcq:phase1` green |
 | 2 | McqService and Validation | COMPLETED | `test:mcq:phase2` green |
 | 3 | MCQ API Endpoints | COMPLETED | `test:mcq:phase3` green |
-| 4 | UI Pages and Components | COMPLETED (local) | `test:mcq:phase4` green |
-| 5 | Verification | PLANNED | full suite + preview |
+| 4 | UI Pages and Components | COMPLETED | `test:mcq:phase4` green |
+| 5 | Verification | COMPLETED | full suite + preview green |
 
-**Overall:** 4 of 5 phases complete (80%)
+**Overall:** 5 of 5 phases complete (100%)
+
+### Phase 5 results
+
+- `npm run test` — 83/83 passed (22 test files)
+- `npm run lint` — passed
+- `npm run build` — passed
+- `npm run preview` — local Workers runtime on `http://127.0.0.1:8787`
+  - Login → 200; logout → 200
+  - MCQ create → 201; list → 200; get → 200; update → 200; delete → 200
+  - Attempt → 201 with `isCorrect`; D1 `mcq_attempts` row verified
+- **User acceptance (local + production):** Create multiple-choice questions, view list, edit, delete, and preview with answer submission — all confirmed working
 
 ### Acceptance criteria progress
 
-- **Checked:** 3 / 17
+- **Checked:** 17 / 17 — all acceptance criteria met
 
-### Draft artifacts (pre-Phase 1)
+### Shipped artifacts
 
-The following files were drafted during PRD planning and may be used as starting points in Phase 1–2, or replaced if tests dictate otherwise:
+All planned deliverables are implemented, tested, and deployed:
 
-- `migrations/0002_create_mcq_tables.sql` — schema matches this PRD ✅ applied locally
-- `tests/mcq/phase1/database.test.ts` — Phase 1 test ✅
-- `src/lib/types/mcq.ts` — type definitions (not yet covered by passing tests)
-- `src/lib/mcq-validation.ts` — validation functions (6/6 validation tests already pass)
+- `migrations/0002_create_mcq_tables.sql` — applied locally and on remote D1
+- `src/lib/types/mcq.ts`, `mcq-validation.ts`, `mcq-service.ts`
+- `src/app/api/mcqs/*` — list, create, get, update, delete, attempt routes
+- `src/components/mcq/mcq-form.tsx`, `mcq-list.tsx`
+- `src/components/ui/dropdown-menu.tsx`
+- `src/app/mcqs/page.tsx`, `new/page.tsx`, `[id]/edit/page.tsx`, `[id]/preview/page.tsx`
+- Phase test scripts `test:mcq:phase1` through `test:mcq:phase4` in `package.json`
