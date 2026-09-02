@@ -1,0 +1,42 @@
+---
+description: Phase completion workflow — user approval, lint, commit, and push per implementation phase
+alwaysApply: true
+---
+
+# Phase Completion Workflow
+
+This project implements features in **phases** defined by technical PRDs in `ai-workspace/`
+(e.g. `mcq_crud_prd.md`, `register-login-logout_PRD.md`). Follow this workflow at the end
+of every phase.
+
+## Do not commit or push without user approval
+
+After finishing a phase's implementation and tests:
+
+1. **Stop** and present a summary for user review (what changed, test results, files touched).
+2. **Wait** for explicit user approval before committing or pushing.
+3. Do not batch multiple phases into one commit unless the user asks.
+
+## Before each phase commit
+
+Run verification for the completed phase:
+
+1. `npm run test:mcq:phaseN` (or the phase script named in the active PRD)
+2. `npm run lint` on changed source files (e.g. `npx eslint src/app/api/mcqs`)
+3. `npm run build` when the PRD phase gate requires it
+
+Fix lint errors in **project source** before committing. Ignore generated artifacts
+(`.wrangler/`, `.next/`, `cloudflare-env.d.ts`).
+
+## Commit and push
+
+Only after user approval:
+
+1. Stage files for **that phase only** — do not include work from later phases.
+2. Commit with a message that names the phase and feature (e.g. "Implement MCQ API endpoints (Phase 3).").
+3. Push to the **current feature branch** (`git push origin HEAD`).
+4. Update the PRD: mark the phase COMPLETED and note test/lint results.
+
+## Between phases
+
+After push, stop again. Do not start the next phase until the user directs you to.
