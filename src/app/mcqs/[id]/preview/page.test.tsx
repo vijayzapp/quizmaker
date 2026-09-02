@@ -77,7 +77,7 @@ describe("Phase 4: MCQ preview page", () => {
 
 		await waitFor(() => {
 			expect(global.fetch).toHaveBeenCalledWith(
-				"/api/mcqs/mcq-1/attempt",
+				"/api/mcqs/attempt/mcq-1",
 				expect.objectContaining({ method: "POST" }),
 			);
 			expect(screen.getByText(/correct/i)).toBeInTheDocument();

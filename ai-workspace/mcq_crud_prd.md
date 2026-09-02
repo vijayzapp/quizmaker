@@ -31,7 +31,7 @@ What will be built in this feature:
   - `GET /api/mcqs/[id]` — Fetch a single MCQ with choices.
   - `PUT /api/mcqs/[id]` — Update an MCQ and replace its choices.
   - `DELETE /api/mcqs/[id]` — Delete an MCQ (cascade deletes choices and attempts).
-  - `POST /api/mcqs/[id]/attempt` — Record a user's choice and whether it was correct.
+  - `POST /api/mcqs/attempt/[id]` — Record a user's choice and whether it was correct.
 - **UI pages** (shadcn/ui, client components where interaction is required):
   - `/mcqs` — Replace stub with an MCQ list table (name, question text, actions). "Create new" button. Row actions via three-dot dropdown: Edit, Preview, Delete.
   - `/mcqs/new` — Create form with MCQ details, choices editor, Save and Cancel.
@@ -278,7 +278,7 @@ Delete an MCQ. Choices and attempts cascade.
 - Error (404): MCQ not found
 - Error (500): Server error
 
-#### POST /api/mcqs/[id]/attempt
+#### POST /api/mcqs/attempt/[id]
 
 Record a user's answer to a question (used from the preview page).
 
@@ -395,7 +395,7 @@ export async function createMcqService() {
 
 - Display question name and text.
 - List choices as selectable options (radio group).
-- **Submit answer** button → `POST /api/mcqs/[id]/attempt` with `userId` from `sessionStorage` and selected choice id.
+- **Submit answer** button → `POST /api/mcqs/attempt/[id]` with `userId` from `sessionStorage` and selected choice id.
 - After submit: show whether the answer was **Correct** or **Incorrect** (do not reveal correct answer before submit).
 - Link/button back to `/mcqs` and **Edit** link to `/mcqs/[id]/edit`.
 
@@ -455,7 +455,7 @@ src/lib/mcq-service.test.ts                 # Phase 2 McqService CRUD + attempts
 src/test/helpers/mock-mcq-d1.ts             # In-memory D1 for McqService tests
 src/app/api/mcqs/route.test.ts              # Phase 3 list + create
 src/app/api/mcqs/[id]/route.test.ts         # Phase 3 get + update + delete
-src/app/api/mcqs/[id]/attempt/route.test.ts # Phase 3 attempt
+src/app/api/mcqs/attempt/[id]/route.test.ts # Phase 3 attempt
 src/components/mcq/mcq-form.test.tsx        # Phase 4 form component
 src/components/mcq/mcq-list.test.tsx        # Phase 4 list table + dropdown
 src/app/mcqs/page.test.tsx                  # Phase 4 list page (update existing)
@@ -575,7 +575,7 @@ src/app/mcqs/[id]/preview/page.test.tsx     # Phase 4 preview page
 
 1. Implement `GET` and `POST` on `/api/mcqs/route.ts`.
 2. Implement `GET`, `PUT`, `DELETE` on `/api/mcqs/[id]/route.ts`.
-3. Implement `POST` on `/api/mcqs/[id]/attempt/route.ts`.
+3. Implement `POST` on `/api/mcqs/attempt/[id]/route.ts`.
 4. Add consistent `{ success, error?, ... }` response shape.
 5. Re-run `npm run test:mcq:phase3` until green.
 
@@ -583,7 +583,7 @@ src/app/mcqs/[id]/preview/page.test.tsx     # Phase 4 preview page
 
 - `src/app/api/mcqs/route.ts`
 - `src/app/api/mcqs/[id]/route.ts`
-- `src/app/api/mcqs/[id]/attempt/route.ts`
+- `src/app/api/mcqs/attempt/[id]/route.ts`
 
 **Tests:**
 
@@ -606,7 +606,7 @@ src/app/mcqs/[id]/preview/page.test.tsx     # Phase 4 preview page
 | `DELETE returns 200 on success` | Delete endpoint |
 | `DELETE returns 404 when not found` | Delete not found |
 
-`src/app/api/mcqs/[id]/attempt/route.test.ts`
+`src/app/api/mcqs/attempt/[id]/route.test.ts`
 
 | Test | Acceptance criteria mapped |
 |------|---------------------------|
@@ -623,7 +623,7 @@ src/app/mcqs/[id]/preview/page.test.tsx     # Phase 4 preview page
 
 ---
 
-### Phase 4: UI Pages and Components - PLANNED
+### Phase 4: UI Pages and Components - COMPLETED (local, pending review)
 
 **Objective:** Teachers can list, create, edit, preview, and delete MCQs from the browser.
 
@@ -700,6 +700,12 @@ src/app/mcqs/[id]/preview/page.test.tsx     # Phase 4 preview page
 
 **Status gate:** `npm run test:mcq:phase4` passes.
 
+**Results:**
+
+- `npm run test:mcq:phase4` — 16/16 passed
+- `npm run lint` — passed
+- `npm run build` — passed
+
 ---
 
 ### Phase 5: Verification - PLANNED
@@ -736,7 +742,7 @@ src/app/mcqs/[id]/preview/page.test.tsx     # Phase 4 preview page
 | `src/test/helpers/mock-mcq-d1.ts` | In-memory D1 for service tests |
 | `src/app/api/mcqs/route.ts` | List + create |
 | `src/app/api/mcqs/[id]/route.ts` | Get + update + delete |
-| `src/app/api/mcqs/[id]/attempt/route.ts` | Record attempt |
+| `src/app/api/mcqs/attempt/[id]/route.ts` | Record attempt |
 | `src/components/mcq/mcq-list.tsx` | Table with dropdown actions |
 | `src/components/mcq/mcq-form.tsx` | Shared create/edit form |
 | `src/app/mcqs/page.tsx` | MCQ list workspace |
@@ -791,16 +797,16 @@ Each criterion maps to one or more automated tests unless marked manual.
 - [x] **Phase 1:** `npm run test:mcq:phase1` passes — MCQ migration file exists with required tables; Phase 2–4 MCQ tests exist and fail
 - [x] **Phase 2:** `npm run test:mcq:phase2` passes — validation rules, McqService CRUD, attempt recording
 - [x] **Phase 3:** `npm run test:mcq:phase3` passes — all MCQ API endpoints with correct status codes (local, pending commit)
-- [ ] **Phase 4:** `npm run test:mcq:phase4` passes — list, create, edit, preview, delete UI flows
-- [ ] A teacher sees an MCQ table at `/mcqs` with name and question text columns
-- [ ] Row actions menu offers Edit, Preview, and Delete
-- [ ] Create new question opens `/mcqs/new` with Save and Cancel
-- [ ] MCQ form captures name, question text, and 2–6 choices with one correct answer
-- [ ] Edit page shows read-only ID and timestamps
-- [ ] Preview page lets the user submit an attempt and shows correct/incorrect
-- [ ] Delete removes the MCQ from the list
+- [x] **Phase 4:** `npm run test:mcq:phase4` passes — list, create, edit, preview, delete UI flows
+- [x] A teacher sees an MCQ table at `/mcqs` with name and question text columns
+- [x] Row actions menu offers Edit, Preview, and Delete
+- [x] Create new question opens `/mcqs/new` with Save and Cancel
+- [x] MCQ form captures name, question text, and 2–6 choices with one correct answer
+- [x] Edit page shows read-only ID and timestamps
+- [x] Preview page lets the user submit an attempt and shows correct/incorrect
+- [x] Delete removes the MCQ from the list
 - [ ] Attempts persist `selected_choice_id` and `is_correct` in `mcq_attempts`
-- [ ] Logout on `/mcqs` still works (auth sprint behavior preserved)
+- [x] Logout on `/mcqs` still works (auth sprint behavior preserved)
 - [ ] `npm run test` — full suite green
 - [ ] `npm run lint` passes
 - [ ] `npm run build` passes
@@ -906,9 +912,9 @@ When working with this PRD:
 ## Current Status
 
 **Last Updated:** 2026-09-02
-**Current Phase:** Phase 3 — MCQ API Endpoints
+**Current Phase:** Phase 4 — UI Pages and Components
 **Status:** COMPLETED locally (pending review and commit)
-**Next Steps:** User review Phase 3; commit and push when approved
+**Next Steps:** User review Phase 4; commit and push when approved; then Phase 5 verification
 
 ### Phase progress
 
@@ -916,11 +922,11 @@ When working with this PRD:
 |-------|------|--------|-----------|
 | 1 | Test Infrastructure and Database | COMPLETED | `test:mcq:phase1` green |
 | 2 | McqService and Validation | COMPLETED | `test:mcq:phase2` green |
-| 3 | MCQ API Endpoints | COMPLETED (local) | `test:mcq:phase3` green |
-| 4 | UI Pages and Components | PLANNED | `test:mcq:phase4` |
+| 3 | MCQ API Endpoints | COMPLETED | `test:mcq:phase3` green |
+| 4 | UI Pages and Components | COMPLETED (local) | `test:mcq:phase4` green |
 | 5 | Verification | PLANNED | full suite + preview |
 
-**Overall:** 3 of 5 phases complete (60%)
+**Overall:** 4 of 5 phases complete (80%)
 
 ### Acceptance criteria progress
 

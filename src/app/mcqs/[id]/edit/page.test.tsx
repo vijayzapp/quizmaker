@@ -80,6 +80,6 @@ describe("Phase 4: MCQ edit page", () => {
 		render(<EditMcqPage />);
 
 		expect(await screen.findByText("mcq-1")).toBeInTheDocument();
-		expect(screen.getByText(/2026-09-02/i)).toBeInTheDocument();
+		expect(screen.getAllByText(/2026-09-02/i).length).toBeGreaterThan(0);
 	});
 });

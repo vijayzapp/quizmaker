@@ -10,21 +10,21 @@ vi.mock("@/lib/mcq-service", () => ({
 	})),
 }));
 
-import { POST } from "@/app/api/mcqs/[id]/attempt/route";
+import { POST } from "@/app/api/mcqs/attempt/[id]/route";
 
 function createContext(id: string) {
 	return { params: Promise.resolve({ id }) };
 }
 
 function createRequest(body: unknown) {
-	return new Request("http://localhost/api/mcqs/mcq-1/attempt", {
+	return new Request("http://localhost/api/mcqs/attempt/mcq-1", {
 		method: "POST",
 		headers: { "Content-Type": "application/json" },
 		body: JSON.stringify(body),
 	});
 }
 
-describe("Phase 3: POST /api/mcqs/[id]/attempt", () => {
+describe("Phase 3: POST /api/mcqs/attempt/[id]", () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
 	});
