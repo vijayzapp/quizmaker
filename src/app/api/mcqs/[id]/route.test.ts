@@ -14,7 +14,7 @@ vi.mock("@/lib/mcq-service", () => ({
 	})),
 }));
 
-import { DELETE, GET, PUT } from "./route";
+import { DELETE, GET, PUT } from "@/app/api/mcqs/[id]/route";
 
 const sampleMcq = {
 	id: "mcq-1",

@@ -10,7 +10,7 @@ vi.mock("@/lib/mcq-service", () => ({
 	})),
 }));
 
-import { POST } from "./route";
+import { POST } from "@/app/api/mcqs/[id]/attempt/route";
 
 function createContext(id: string) {
 	return { params: Promise.resolve({ id }) };
