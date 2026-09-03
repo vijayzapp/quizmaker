@@ -1,8 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { McqForm } from "@/components/mcq/mcq-form";
+import { Button } from "@/components/ui/button";
 import { readStoredUserId } from "@/lib/client-user";
 import type { Mcq, McqChoiceInput } from "@/lib/types/mcq";
 
@@ -87,6 +89,7 @@ export default function EditMcqPage() {
 
 			setMcq(data.mcq);
 			setSuccessMessage("Question saved successfully.");
+			window.scrollTo({ top: 0, behavior: "smooth" });
 		} catch (submitError) {
 			setError(
 				submitError instanceof Error
@@ -101,7 +104,16 @@ export default function EditMcqPage() {
 	if (isLoading) {
 		return (
 			<div className="min-h-svh p-6 md:p-10">
-				<p className="text-sm text-muted-foreground">Loading question...</p>
+				<div className="mx-auto w-full max-w-3xl">
+					<Button
+						className="mb-4"
+						variant="outline"
+						render={<Link href="/mcqs" />}
+					>
+						Back to list
+					</Button>
+					<p className="text-sm text-muted-foreground">Loading question...</p>
+				</div>
 			</div>
 		);
 	}
@@ -109,7 +121,16 @@ export default function EditMcqPage() {
 	if (error && !mcq) {
 		return (
 			<div className="min-h-svh p-6 md:p-10">
-				<p className="text-sm text-destructive">{error}</p>
+				<div className="mx-auto w-full max-w-3xl">
+					<Button
+						className="mb-4"
+						variant="outline"
+						render={<Link href="/mcqs" />}
+					>
+						Back to list
+					</Button>
+					<p className="text-sm text-destructive">{error}</p>
+				</div>
 			</div>
 		);
 	}
@@ -121,6 +142,13 @@ export default function EditMcqPage() {
 	return (
 		<div className="min-h-svh w-full p-6 md:p-10">
 			<div className="mx-auto w-full max-w-3xl">
+				<Button
+					className="mb-4"
+					variant="outline"
+					render={<Link href="/mcqs" />}
+				>
+					Back to list
+				</Button>
 				{successMessage ? (
 					<p className="mb-4 text-sm font-medium text-green-600">
 						{successMessage}

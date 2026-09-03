@@ -38,6 +38,7 @@ describe("Phase 4: MCQ edit page", () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
 		global.fetch = vi.fn();
+		window.scrollTo = vi.fn();
 		sessionStorage.setItem(
 			"quizmaker:user",
 			JSON.stringify({ id: "user-1" }),
@@ -78,6 +79,7 @@ describe("Phase 4: MCQ edit page", () => {
 			);
 			expect(screen.getByText(/saved successfully/i)).toBeInTheDocument();
 		});
+		expect(window.scrollTo).toHaveBeenCalledWith({ top: 0, behavior: "smooth" });
 		expect(mockPush).not.toHaveBeenCalled();
 	});
 
@@ -104,6 +106,20 @@ describe("Phase 4: MCQ edit page", () => {
 
 		expect(await screen.findByText(/failed to update mcq/i)).toBeInTheDocument();
 		expect(mockPush).not.toHaveBeenCalled();
+	});
+
+	it("shows back to list button at the top", async () => {
+		vi.mocked(global.fetch).mockResolvedValue(
+			new Response(JSON.stringify({ success: true, mcq: sampleMcq }), {
+				status: 200,
+			}),
+		);
+
+		render(<EditMcqPage />);
+
+		expect(await screen.findByDisplayValue("Photosynthesis basics")).toBeInTheDocument();
+		const backLink = screen.getByRole("link", { name: /back to list/i });
+		expect(backLink).toHaveAttribute("href", "/mcqs");
 	});
 
 	it("does not show id or timestamps on edit form", async () => {
