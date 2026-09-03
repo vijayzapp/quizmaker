@@ -38,10 +38,19 @@ describe("Phase 4: MCQ edit page", () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
 		global.fetch = vi.fn();
+		sessionStorage.setItem(
+			"quizmaker:user",
+			JSON.stringify({ id: "user-1" }),
+		);
 	});
 
 	it("loads MCQ and PUTs on save", async () => {
 		const user = userEvent.setup();
+		const updatedMcq = {
+			...sampleMcq,
+			name: "Updated name",
+			updatedAt: "2026-09-02T10:30:00.000Z",
+		};
 		vi.mocked(global.fetch)
 			.mockResolvedValueOnce(
 				new Response(JSON.stringify({ success: true, mcq: sampleMcq }), {
@@ -49,7 +58,7 @@ describe("Phase 4: MCQ edit page", () => {
 				}),
 			)
 			.mockResolvedValueOnce(
-				new Response(JSON.stringify({ success: true, mcq: sampleMcq }), {
+				new Response(JSON.stringify({ success: true, mcq: updatedMcq }), {
 					status: 200,
 				}),
 			);
@@ -67,10 +76,37 @@ describe("Phase 4: MCQ edit page", () => {
 				"/api/mcqs/mcq-1",
 				expect.objectContaining({ method: "PUT" }),
 			);
+			expect(screen.getByText(/saved successfully/i)).toBeInTheDocument();
 		});
+		expect(mockPush).not.toHaveBeenCalled();
 	});
 
-	it("shows read-only id and timestamps", async () => {
+	it("shows error message and stays on edit page when save fails", async () => {
+		const user = userEvent.setup();
+		vi.mocked(global.fetch)
+			.mockResolvedValueOnce(
+				new Response(JSON.stringify({ success: true, mcq: sampleMcq }), {
+					status: 200,
+				}),
+			)
+			.mockResolvedValueOnce(
+				new Response(
+					JSON.stringify({ success: false, error: "Failed to update MCQ" }),
+					{ status: 500 },
+				),
+			);
+
+		render(<EditMcqPage />);
+
+		expect(await screen.findByDisplayValue("Photosynthesis basics")).toBeInTheDocument();
+
+		await user.click(screen.getByRole("button", { name: /save/i }));
+
+		expect(await screen.findByText(/failed to update mcq/i)).toBeInTheDocument();
+		expect(mockPush).not.toHaveBeenCalled();
+	});
+
+	it("does not show id or timestamps on edit form", async () => {
 		vi.mocked(global.fetch).mockResolvedValue(
 			new Response(JSON.stringify({ success: true, mcq: sampleMcq }), {
 				status: 200,
@@ -79,7 +115,9 @@ describe("Phase 4: MCQ edit page", () => {
 
 		render(<EditMcqPage />);
 
-		expect(await screen.findByText("mcq-1")).toBeInTheDocument();
-		expect(screen.getAllByText(/2026-09-02/i).length).toBeGreaterThan(0);
+		expect(await screen.findByDisplayValue("Photosynthesis basics")).toBeInTheDocument();
+		expect(screen.queryByText("mcq-1")).not.toBeInTheDocument();
+		expect(screen.queryByText(/created at/i)).not.toBeInTheDocument();
+		expect(screen.queryByText(/updated at/i)).not.toBeInTheDocument();
 	});
 });

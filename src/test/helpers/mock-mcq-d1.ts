@@ -24,6 +24,15 @@ export function createMockMcqD1() {
 		return {
 			async all<T>() {
 				if (normalizedSql.includes("from mcqs where id")) {
+					if (normalizedSql.includes("and created_by")) {
+						const mcq = mcqs.find(
+							(row) =>
+								row.id === String(args[0]) &&
+								row.created_by === String(args[1]),
+						);
+						return { results: mcq ? [mcq as T] : [] };
+					}
+
 					const mcq = findMcqById(String(args[0]));
 					return { results: mcq ? [mcq as T] : [] };
 				}
@@ -45,7 +54,14 @@ export function createMockMcqD1() {
 					normalizedSql.includes("from mcqs") &&
 					normalizedSql.includes("order by updated_at desc")
 				) {
-					const rows = [...mcqs].sort(
+					let rows = [...mcqs];
+					if (normalizedSql.includes("where created_by")) {
+						rows = rows.filter(
+							(row) => row.created_by === String(args[0]),
+						);
+					}
+
+					rows.sort(
 						(a, b) =>
 							new Date(b.updated_at).getTime() -
 							new Date(a.updated_at).getTime(),
@@ -131,6 +147,16 @@ export function createMockMcqD1() {
 					mcq.name = String(args[0]);
 					mcq.question_text = String(args[1]);
 					mcq.updated_at = new Date().toISOString();
+					return { success: true };
+				}
+
+				if (normalizedSql.startsWith("delete from mcq_attempts where mcq_id")) {
+					const mcqId = String(args[0]);
+					for (let index = attempts.length - 1; index >= 0; index -= 1) {
+						if (attempts[index].mcq_id === mcqId) {
+							attempts.splice(index, 1);
+						}
+					}
 					return { success: true };
 				}
 

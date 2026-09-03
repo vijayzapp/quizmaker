@@ -14,6 +14,10 @@ describe("Phase 4: MCQ create page", () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
 		global.fetch = vi.fn();
+		sessionStorage.setItem(
+			"quizmaker:user",
+			JSON.stringify({ id: "user-1" }),
+		);
 	});
 
 	it("POSTs to /api/mcqs and redirects to /mcqs on success", async () => {

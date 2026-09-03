@@ -1,5 +1,6 @@
 import { validateMcqInput } from "@/lib/mcq-validation";
 import { createMcqService } from "@/lib/mcq-service";
+import { parseUserIdFromQuery } from "@/lib/mcq-request";
 import type { McqChoiceInput } from "@/lib/types/mcq";
 
 type CreateMcqBody = {
@@ -21,10 +22,18 @@ function parseCreateMcqBody(body: CreateMcqBody) {
 	};
 }
 
-export async function GET() {
+export async function GET(request: Request) {
 	try {
+		const userId = parseUserIdFromQuery(request);
+		if (!userId) {
+			return Response.json(
+				{ success: false, error: "User id is required" },
+				{ status: 400 },
+			);
+		}
+
 		const mcqService = await createMcqService();
-		const mcqs = await mcqService.listMcqs();
+		const mcqs = await mcqService.listMcqs(userId);
 
 		return Response.json({ success: true, mcqs }, { status: 200 });
 	} catch {
@@ -46,6 +55,13 @@ export async function POST(request: Request) {
 		if (validationError) {
 			return Response.json(
 				{ success: false, error: validationError },
+				{ status: 400 },
+			);
+		}
+
+		if (!body.createdBy) {
+			return Response.json(
+				{ success: false, error: "User id is required" },
 				{ status: 400 },
 			);
 		}

@@ -47,8 +47,13 @@ const sampleMcq = {
 	],
 };
 
-function createRequest(method: string, body?: unknown) {
-	return new Request("http://localhost/api/mcqs", {
+function createRequest(method: string, body?: unknown, userId?: string) {
+	const url = new URL("http://localhost/api/mcqs");
+	if (userId) {
+		url.searchParams.set("userId", userId);
+	}
+
+	return new Request(url, {
 		method,
 		headers: { "Content-Type": "application/json" },
 		body: body === undefined ? undefined : JSON.stringify(body),
@@ -71,13 +76,23 @@ describe("Phase 3: /api/mcqs", () => {
 			},
 		]);
 
-		const response = await GET();
+		const response = await GET(createRequest("GET", undefined, "user-1"));
 		const data = await response.json();
 
 		expect(response.status).toBe(200);
 		expect(data.success).toBe(true);
 		expect(data.mcqs).toHaveLength(1);
 		expect(data.mcqs[0].name).toBe("Photosynthesis basics");
+		expect(mockListMcqs).toHaveBeenCalledWith("user-1");
+	});
+
+	it("GET returns 400 when userId is missing", async () => {
+		const response = await GET(createRequest("GET"));
+		const data = await response.json();
+
+		expect(response.status).toBe(400);
+		expect(data.success).toBe(false);
+		expect(mockListMcqs).not.toHaveBeenCalled();
 	});
 
 	it("POST returns 201 with created mcq on valid body", async () => {
@@ -109,6 +124,21 @@ describe("Phase 3: /api/mcqs", () => {
 		expect(response.status).toBe(400);
 		expect(data.success).toBe(false);
 		expect(data.error).toBeTruthy();
+		expect(mockCreateMcq).not.toHaveBeenCalled();
+	});
+
+	it("POST returns 400 when createdBy is missing", async () => {
+		const response = await POST(
+			createRequest("POST", {
+				name: validBody.name,
+				questionText: validBody.questionText,
+				choices: validBody.choices,
+			}),
+		);
+		const data = await response.json();
+
+		expect(response.status).toBe(400);
+		expect(data.success).toBe(false);
 		expect(mockCreateMcq).not.toHaveBeenCalled();
 	});
 });

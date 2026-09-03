@@ -4,32 +4,8 @@ import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { McqList } from "@/components/mcq/mcq-list";
 import { Button } from "@/components/ui/button";
+import { readStoredUserId, readStoredUserName } from "@/lib/client-user";
 import type { McqSummary } from "@/lib/types/mcq";
-
-const USER_STORAGE_KEY = "quizmaker:user";
-
-type StoredUser = {
-	firstName: string;
-	lastName: string;
-};
-
-function readStoredUserName(): string | null {
-	if (typeof window === "undefined") {
-		return null;
-	}
-
-	try {
-		const stored = sessionStorage.getItem(USER_STORAGE_KEY);
-		if (!stored) {
-			return null;
-		}
-
-		const user = JSON.parse(stored) as StoredUser;
-		return `${user.firstName} ${user.lastName}`.trim();
-	} catch {
-		return null;
-	}
-}
 
 export default function McqsPage() {
 	const router = useRouter();
@@ -41,8 +17,17 @@ export default function McqsPage() {
 	const loadMcqs = useCallback(async () => {
 		setError(null);
 
+		const userId = readStoredUserId();
+		if (!userId) {
+			setError("You must be signed in to view your questions.");
+			setMcqs([]);
+			return;
+		}
+
 		try {
-			const response = await fetch("/api/mcqs");
+			const response = await fetch(
+				`/api/mcqs?userId=${encodeURIComponent(userId)}`,
+			);
 			const data = (await response.json()) as {
 				success: boolean;
 				mcqs?: McqSummary[];
@@ -65,8 +50,19 @@ export default function McqsPage() {
 		let cancelled = false;
 
 		void (async () => {
+			const userId = readStoredUserId();
+			if (!userId) {
+				if (!cancelled) {
+					setError("You must be signed in to view your questions.");
+					setIsLoading(false);
+				}
+				return;
+			}
+
 			try {
-				const response = await fetch("/api/mcqs");
+				const response = await fetch(
+					`/api/mcqs?userId=${encodeURIComponent(userId)}`,
+				);
 				const data = (await response.json()) as {
 					success: boolean;
 					mcqs?: McqSummary[];
@@ -104,12 +100,21 @@ export default function McqsPage() {
 
 	async function handleLogout() {
 		await fetch("/api/auth/logout", { method: "POST" });
-		sessionStorage.removeItem(USER_STORAGE_KEY);
+		sessionStorage.removeItem("quizmaker:user");
 		router.push("/login");
 	}
 
 	async function handleDelete(id: string) {
-		const response = await fetch(`/api/mcqs/${id}`, { method: "DELETE" });
+		const userId = readStoredUserId();
+		if (!userId) {
+			setError("You must be signed in to delete questions.");
+			return;
+		}
+
+		const response = await fetch(
+			`/api/mcqs/${id}?userId=${encodeURIComponent(userId)}`,
+			{ method: "DELETE" },
+		);
 		const data = (await response.json()) as { success: boolean };
 
 		if (response.ok && data.success) {

@@ -11,30 +11,7 @@ import {
 	CardTitle,
 } from "@/components/ui/card";
 import type { Mcq } from "@/lib/types/mcq";
-
-const USER_STORAGE_KEY = "quizmaker:user";
-
-type StoredUser = {
-	id?: string;
-};
-
-function readStoredUserId(): string | undefined {
-	if (typeof window === "undefined") {
-		return undefined;
-	}
-
-	try {
-		const stored = sessionStorage.getItem(USER_STORAGE_KEY);
-		if (!stored) {
-			return undefined;
-		}
-
-		const user = JSON.parse(stored) as StoredUser;
-		return user.id;
-	} catch {
-		return undefined;
-	}
-}
+import { readStoredUserId } from "@/lib/client-user";
 
 export default function PreviewMcqPage() {
 	const params = useParams<{ id: string }>();
@@ -51,7 +28,14 @@ export default function PreviewMcqPage() {
 			setError(null);
 
 			try {
-				const response = await fetch(`/api/mcqs/${params.id}`);
+				const userId = readStoredUserId();
+				if (!userId) {
+					throw new Error("You must be signed in to preview this question.");
+				}
+
+				const response = await fetch(
+					`/api/mcqs/${params.id}?userId=${encodeURIComponent(userId)}`,
+				);
 				const data = (await response.json()) as {
 					success: boolean;
 					mcq?: Mcq;

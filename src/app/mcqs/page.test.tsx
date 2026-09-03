@@ -25,6 +25,10 @@ describe("Phase 4: MCQs list page", () => {
 		vi.clearAllMocks();
 		global.fetch = vi.fn();
 		sessionStorage.clear();
+		sessionStorage.setItem(
+			"quizmaker:user",
+			JSON.stringify({ id: "user-1", firstName: "Jane", lastName: "Smith" }),
+		);
 	});
 
 	it("renders MCQ table with name and question text columns", async () => {
@@ -84,10 +88,6 @@ describe("Phase 4: MCQs list page", () => {
 	});
 
 	it("retains logout button and user name display", async () => {
-		sessionStorage.setItem(
-			"quizmaker:user",
-			JSON.stringify({ firstName: "Jane", lastName: "Smith" }),
-		);
 		vi.mocked(global.fetch).mockResolvedValue(
 			new Response(JSON.stringify({ success: true, mcqs: [] }), { status: 200 }),
 		);

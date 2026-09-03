@@ -3,31 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { McqForm } from "@/components/mcq/mcq-form";
+import { readStoredUserId } from "@/lib/client-user";
 import type { McqChoiceInput } from "@/lib/types/mcq";
-
-const USER_STORAGE_KEY = "quizmaker:user";
-
-type StoredUser = {
-	id?: string;
-};
-
-function readStoredUserId(): string | undefined {
-	if (typeof window === "undefined") {
-		return undefined;
-	}
-
-	try {
-		const stored = sessionStorage.getItem(USER_STORAGE_KEY);
-		if (!stored) {
-			return undefined;
-		}
-
-		const user = JSON.parse(stored) as StoredUser;
-		return user.id;
-	} catch {
-		return undefined;
-	}
-}
 
 export default function NewMcqPage() {
 	const router = useRouter();
@@ -44,12 +21,16 @@ export default function NewMcqPage() {
 
 		try {
 			const createdBy = readStoredUserId();
+			if (!createdBy) {
+				throw new Error("You must be signed in to create a question.");
+			}
+
 			const response = await fetch("/api/mcqs", {
 				method: "POST",
 				headers: { "Content-Type": "application/json" },
 				body: JSON.stringify({
 					...values,
-					...(createdBy ? { createdBy } : {}),
+					createdBy,
 				}),
 			});
 			const data = (await response.json()) as {

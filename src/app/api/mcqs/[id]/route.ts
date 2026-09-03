@@ -1,11 +1,13 @@
 import { validateMcqInput } from "@/lib/mcq-validation";
 import { createMcqService } from "@/lib/mcq-service";
+import { parseUserId, parseUserIdFromQuery } from "@/lib/mcq-request";
 import type { McqChoiceInput } from "@/lib/types/mcq";
 
 type UpdateMcqBody = {
 	name?: unknown;
 	questionText?: unknown;
 	choices?: unknown;
+	userId?: unknown;
 };
 
 type RouteContext = {
@@ -17,6 +19,7 @@ function parseUpdateMcqBody(body: UpdateMcqBody) {
 		name: body.name,
 		questionText: body.questionText,
 		choices: body.choices as McqChoiceInput[] | undefined,
+		userId: parseUserId(body.userId),
 	};
 }
 
@@ -24,11 +27,19 @@ function isNotFoundError(error: unknown): boolean {
 	return error instanceof Error && /not found/i.test(error.message);
 }
 
-export async function GET(_request: Request, context: RouteContext) {
+export async function GET(request: Request, context: RouteContext) {
 	try {
+		const userId = parseUserIdFromQuery(request);
+		if (!userId) {
+			return Response.json(
+				{ success: false, error: "User id is required" },
+				{ status: 400 },
+			);
+		}
+
 		const { id } = await context.params;
 		const mcqService = await createMcqService();
-		const mcq = await mcqService.getMcqById(id);
+		const mcq = await mcqService.getMcqById(id, userId);
 
 		if (!mcq) {
 			return Response.json(
@@ -62,8 +73,15 @@ export async function PUT(request: Request, context: RouteContext) {
 			);
 		}
 
+		if (!body.userId) {
+			return Response.json(
+				{ success: false, error: "User id is required" },
+				{ status: 400 },
+			);
+		}
+
 		const mcqService = await createMcqService();
-		const mcq = await mcqService.updateMcq(id, {
+		const mcq = await mcqService.updateMcq(id, body.userId, {
 			name: body.name as string,
 			questionText: body.questionText as string,
 			choices: body.choices as McqChoiceInput[],
@@ -85,11 +103,19 @@ export async function PUT(request: Request, context: RouteContext) {
 	}
 }
 
-export async function DELETE(_request: Request, context: RouteContext) {
+export async function DELETE(request: Request, context: RouteContext) {
 	try {
+		const userId = parseUserIdFromQuery(request);
+		if (!userId) {
+			return Response.json(
+				{ success: false, error: "User id is required" },
+				{ status: 400 },
+			);
+		}
+
 		const { id } = await context.params;
 		const mcqService = await createMcqService();
-		await mcqService.deleteMcq(id);
+		await mcqService.deleteMcq(id, userId);
 
 		return Response.json({ success: true }, { status: 200 });
 	} catch (error) {

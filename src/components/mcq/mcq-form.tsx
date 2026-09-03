@@ -32,11 +32,7 @@ type McqFormProps = {
 	onSubmit: (values: McqFormValues) => void | Promise<void>;
 	onCancel: () => void;
 	initialValues?: Partial<McqFormValues>;
-	readOnlyFields?: {
-		id?: string;
-		createdAt?: string;
-		updatedAt?: string;
-	};
+	isEdit?: boolean;
 };
 
 function createChoiceRow(
@@ -48,18 +44,6 @@ function createChoiceRow(
 		choiceText,
 		isCorrect,
 	};
-}
-
-function formatTimestamp(value: string): string {
-	if (value.includes("T")) {
-		return value.replace("T", " ").replace(/\.\d{3}Z$/, " UTC");
-	}
-
-	try {
-		return new Date(value).toISOString();
-	} catch {
-		return value;
-	}
 }
 
 function buildInitialChoices(choices?: McqChoiceInput[]): ChoiceRow[] {
@@ -76,7 +60,7 @@ export function McqForm({
 	onSubmit,
 	onCancel,
 	initialValues,
-	readOnlyFields,
+	isEdit = false,
 }: McqFormProps) {
 	const [name, setName] = useState(initialValues?.name ?? "");
 	const [questionText, setQuestionText] = useState(
@@ -133,19 +117,12 @@ export function McqForm({
 		<Card>
 			<CardHeader>
 				<CardTitle>
-					{readOnlyFields ? "Edit MCQ Question" : "Create MCQ Question"}
+					{isEdit ? "Edit MCQ Question" : "Create MCQ Question"}
 				</CardTitle>
 			</CardHeader>
 			<CardContent>
 				<form onSubmit={handleSubmit}>
 					<FieldGroup>
-						{readOnlyFields?.id ? (
-							<Field>
-								<FieldLabel>ID</FieldLabel>
-								<p className="text-sm">{readOnlyFields.id}</p>
-							</Field>
-						) : null}
-
 						<Field>
 							<FieldLabel htmlFor="mcq-name">Name</FieldLabel>
 							<Input
@@ -169,24 +146,6 @@ export function McqForm({
 								)}
 							/>
 						</Field>
-
-						{readOnlyFields?.createdAt ? (
-							<Field>
-								<FieldLabel>Created at</FieldLabel>
-								<p className="text-sm text-muted-foreground">
-									{formatTimestamp(readOnlyFields.createdAt)}
-								</p>
-							</Field>
-						) : null}
-
-						{readOnlyFields?.updatedAt ? (
-							<Field>
-								<FieldLabel>Updated at</FieldLabel>
-								<p className="text-sm text-muted-foreground">
-									{formatTimestamp(readOnlyFields.updatedAt)}
-								</p>
-							</Field>
-						) : null}
 
 						<div className="space-y-4">
 							<div className="flex items-center justify-between">

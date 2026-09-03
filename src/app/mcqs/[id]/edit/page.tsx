@@ -3,6 +3,7 @@
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { McqForm } from "@/components/mcq/mcq-form";
+import { readStoredUserId } from "@/lib/client-user";
 import type { Mcq, McqChoiceInput } from "@/lib/types/mcq";
 
 export default function EditMcqPage() {
@@ -10,6 +11,7 @@ export default function EditMcqPage() {
 	const params = useParams<{ id: string }>();
 	const [mcq, setMcq] = useState<Mcq | null>(null);
 	const [error, setError] = useState<string | null>(null);
+	const [successMessage, setSuccessMessage] = useState<string | null>(null);
 	const [isLoading, setIsLoading] = useState(true);
 	const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -19,7 +21,14 @@ export default function EditMcqPage() {
 			setError(null);
 
 			try {
-				const response = await fetch(`/api/mcqs/${params.id}`);
+				const userId = readStoredUserId();
+				if (!userId) {
+					throw new Error("You must be signed in to edit this question.");
+				}
+
+				const response = await fetch(
+					`/api/mcqs/${params.id}?userId=${encodeURIComponent(userId)}`,
+				);
 				const data = (await response.json()) as {
 					success: boolean;
 					mcq?: Mcq;
@@ -49,24 +58,35 @@ export default function EditMcqPage() {
 		choices: McqChoiceInput[];
 	}) {
 		setError(null);
+		setSuccessMessage(null);
 		setIsSubmitting(true);
 
 		try {
+			const userId = readStoredUserId();
+			if (!userId) {
+				throw new Error("You must be signed in to save this question.");
+			}
+
 			const response = await fetch(`/api/mcqs/${params.id}`, {
 				method: "PUT",
 				headers: { "Content-Type": "application/json" },
-				body: JSON.stringify(values),
+				body: JSON.stringify({
+					...values,
+					userId,
+				}),
 			});
 			const data = (await response.json()) as {
 				success: boolean;
+				mcq?: Mcq;
 				error?: string;
 			};
 
-			if (!response.ok || !data.success) {
+			if (!response.ok || !data.success || !data.mcq) {
 				throw new Error(data.error ?? "Failed to update MCQ");
 			}
 
-			router.push("/mcqs");
+			setMcq(data.mcq);
+			setSuccessMessage("Question saved successfully.");
 		} catch (submitError) {
 			setError(
 				submitError instanceof Error
@@ -101,8 +121,15 @@ export default function EditMcqPage() {
 	return (
 		<div className="min-h-svh w-full p-6 md:p-10">
 			<div className="mx-auto w-full max-w-3xl">
+				{successMessage ? (
+					<p className="mb-4 text-sm font-medium text-green-600">
+						{successMessage}
+					</p>
+				) : null}
 				{error ? <p className="mb-4 text-sm text-destructive">{error}</p> : null}
 				<McqForm
+					key={mcq.updatedAt}
+					isEdit
 					initialValues={{
 						name: mcq.name,
 						questionText: mcq.questionText,
@@ -110,11 +137,6 @@ export default function EditMcqPage() {
 							choiceText: choice.choiceText,
 							isCorrect: choice.isCorrect,
 						})),
-					}}
-					readOnlyFields={{
-						id: mcq.id,
-						createdAt: mcq.createdAt,
-						updatedAt: mcq.updatedAt,
 					}}
 					onSubmit={handleSubmit}
 					onCancel={() => router.push("/mcqs")}

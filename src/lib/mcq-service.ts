@@ -45,16 +45,21 @@ function toMcq(row: McqRow, choiceRows: McqChoiceRow[]): Mcq {
 export class McqService {
 	constructor(private readonly db: D1Database) {}
 
-	async listMcqs(): Promise<McqSummary[]> {
+	async listMcqs(userId: string): Promise<McqSummary[]> {
 		const result = await this.db
-			.prepare("SELECT * FROM mcqs ORDER BY updated_at DESC")
+			.prepare(
+				"SELECT * FROM mcqs WHERE created_by = ?1 ORDER BY updated_at DESC",
+			)
+			.bind(userId)
 			.all<McqRow>();
 
 		return result.results.map(toMcqSummary);
 	}
 
-	async getMcqById(id: string): Promise<Mcq | null> {
-		const mcq = await this.fetchMcqRow(id);
+	async getMcqById(id: string, userId?: string): Promise<Mcq | null> {
+		const mcq = userId
+			? await this.fetchMcqRowForUser(id, userId)
+			: await this.fetchMcqRow(id);
 		if (!mcq) {
 			return null;
 		}
@@ -87,8 +92,12 @@ export class McqService {
 		return mcq;
 	}
 
-	async updateMcq(id: string, input: UpdateMcqInput): Promise<Mcq> {
-		const existing = await this.fetchMcqRow(id);
+	async updateMcq(
+		id: string,
+		userId: string,
+		input: UpdateMcqInput,
+	): Promise<Mcq> {
+		const existing = await this.fetchMcqRowForUser(id, userId);
 		if (!existing) {
 			throw new Error("MCQ not found");
 		}
@@ -102,6 +111,12 @@ export class McqService {
          WHERE id = ?3`,
 			)
 			.bind(input.name, input.questionText, id)
+			.run();
+
+		// Attempts reference choice ids; remove them before replacing choices.
+		await this.db
+			.prepare("DELETE FROM mcq_attempts WHERE mcq_id = ?1")
+			.bind(id)
 			.run();
 
 		await this.db
@@ -119,8 +134,8 @@ export class McqService {
 		return updated;
 	}
 
-	async deleteMcq(id: string): Promise<void> {
-		const existing = await this.fetchMcqRow(id);
+	async deleteMcq(id: string, userId: string): Promise<void> {
+		const existing = await this.fetchMcqRowForUser(id, userId);
 		if (!existing) {
 			throw new Error("MCQ not found");
 		}
@@ -132,7 +147,7 @@ export class McqService {
 		mcqId: string,
 		input: RecordAttemptInput,
 	): Promise<McqAttempt> {
-		const mcq = await this.fetchMcqRow(mcqId);
+		const mcq = await this.fetchMcqRowForUser(mcqId, input.userId);
 		if (!mcq) {
 			throw new Error("MCQ not found");
 		}
@@ -200,6 +215,18 @@ export class McqService {
 		const result = await this.db
 			.prepare("SELECT * FROM mcqs WHERE id = ?1")
 			.bind(id)
+			.all<McqRow>();
+
+		return result.results[0] ?? null;
+	}
+
+	private async fetchMcqRowForUser(
+		id: string,
+		userId: string,
+	): Promise<McqRow | null> {
+		const result = await this.db
+			.prepare("SELECT * FROM mcqs WHERE id = ?1 AND created_by = ?2")
+			.bind(id, userId)
 			.all<McqRow>();
 
 		return result.results[0] ?? null;

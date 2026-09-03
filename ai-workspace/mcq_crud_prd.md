@@ -1,5 +1,5 @@
 Date created: 2026-09-02
-Date last modified: 2026-09-02 (feature complete — verified local and production)
+Date last modified: 2026-09-03 (post-completion fixes — per-user MCQ isolation, edit UX, production deploy)
 
 # MCQ Create, Read, Update, Delete - Technical PRD
 
@@ -9,7 +9,7 @@ Date last modified: 2026-09-02 (feature complete — verified local and producti
 
 Teachers who have registered and signed in land on a stub page at `/mcqs` with no way to build or manage quiz content. The collaborative test bank described in the product vision requires a shared set of multiple-choice questions that educators can create, edit, preview, and delete. Without CRUD operations on MCQs—and without a place to record student/teacher attempts—there is no test bank to collaborate on and no way to validate that questions work as intended.
 
-**Delivered:** Signed-in teachers can list, create, edit, preview (with attempt submission), and delete MCQs from `/mcqs` and related pages. Data persists in D1 (`mcqs`, `mcq_choices`, `mcq_attempts`). Auth sprint behavior (login, logout, sessionStorage user context) is preserved.
+**Delivered:** Signed-in teachers can list, create, edit, preview (with attempt submission), and delete **their own** MCQs from `/mcqs` and related pages. Each user sees only questions they created; other users cannot view, edit, delete, or preview-submit against another user's MCQs. Data persists in D1 (`mcqs`, `mcq_choices`, `mcq_attempts`). Auth sprint behavior (login, logout, sessionStorage user context) is preserved.
 
 ---
 
@@ -30,16 +30,16 @@ What will be built in this feature:
 - **Validation** (`src/lib/mcq-validation.ts`) — Shared rules for MCQ input (name, question text, 2–6 choices, exactly one correct answer) and attempt input.
 - **TypeScript types** (`src/lib/types/mcq.ts`) — Row types, public API shapes, and service input/output types.
 - **API endpoints** under `src/app/api/mcqs/`:
-  - `GET /api/mcqs` — List all MCQs (summary fields for the table).
-  - `POST /api/mcqs` — Create an MCQ with its choices.
-  - `GET /api/mcqs/[id]` — Fetch a single MCQ with choices.
-  - `PUT /api/mcqs/[id]` — Update an MCQ and replace its choices.
-  - `DELETE /api/mcqs/[id]` — Delete an MCQ (cascade deletes choices and attempts).
-  - `POST /api/mcqs/attempt/[id]` — Record a user's choice and whether it was correct.
+  - `GET /api/mcqs?userId=` — List MCQs created by the signed-in user (summary fields for the table).
+  - `POST /api/mcqs` — Create an MCQ with its choices (`createdBy` required).
+  - `GET /api/mcqs/[id]?userId=` — Fetch a single MCQ with choices (owner only).
+  - `PUT /api/mcqs/[id]` — Update an MCQ and replace its choices (`userId` required in body; owner only).
+  - `DELETE /api/mcqs/[id]?userId=` — Delete an MCQ (cascade deletes choices and attempts; owner only).
+  - `POST /api/mcqs/attempt/[id]` — Record a user's choice and whether it was correct (owner's MCQ only).
 - **UI pages** (shadcn/ui, client components where interaction is required):
   - `/mcqs` — Replace stub with an MCQ list table (name, question text, actions). "Create new" button. Row actions via three-dot dropdown: Edit, Preview, Delete.
   - `/mcqs/new` — Create form with MCQ details, choices editor, Save and Cancel.
-  - `/mcqs/[id]/edit` — Edit form (same layout as create; ID and timestamps read-only).
+  - `/mcqs/[id]/edit` — Edit form (same layout as create; save shows success/error inline and stays on the edit page).
   - `/mcqs/[id]/preview` — Read-only question display with selectable choices and attempt submission; shows correct/incorrect result.
 - **shadcn/ui components** — Use existing `table`, `button`, `card`, `field`, `input`, `dialog`; add `dropdown-menu` for row actions.
 - **Test-driven development with Vitest** — Each phase is preceded by failing unit tests. Tests turn green as the phase completes.
@@ -49,8 +49,8 @@ What will be built in this feature:
 
 What is explicitly not being built now but may be considered later:
 
-- **Server-side session authentication** — Same as auth sprint: no JWT, cookies, or middleware. `created_by` and `user_id` on attempts are supplied from client `sessionStorage` (`quizmaker:user`).
-- **Per-user or role-based access control** — All signed-in users see all MCQs; no owner-only edit/delete.
+- **Server-side session authentication** — Same as auth sprint: no JWT, cookies, or middleware. `created_by`, `userId` on API calls, and `user_id` on attempts are supplied from client `sessionStorage` (`quizmaker:user`). Ownership checks use these ids server-side but are not cryptographically bound to a session yet.
+- **Role-based access control beyond ownership** — No admin/shared-bank roles; only per-creator isolation.
 - **Pagination, search, and filtering** on the MCQ list.
 - **Bulk import/export** of questions.
 - **Rich text or image answers** — Plain text only.
@@ -138,9 +138,13 @@ CREATE INDEX idx_mcq_attempts_user_id ON mcq_attempts (user_id);
 
 All endpoints live under `src/app/api/mcqs/`. They call `McqService` and never query D1 directly from route handlers.
 
-#### GET /api/mcqs
+#### GET /api/mcqs?userId={userId}
 
-List all MCQs for the table view.
+List MCQs created by the given user for the table view.
+
+**Query parameters:**
+
+- `userId` (required) — Creator's user id from `sessionStorage`.
 
 **Response:**
 
@@ -163,6 +167,7 @@ List all MCQs for the table view.
 
 **Errors:**
 
+- 400: `{ "success": false, "error": "User id is required" }`
 - 500: `{ "success": false, "error": "..." }`
 
 #### POST /api/mcqs
@@ -175,7 +180,7 @@ Create a new MCQ with choices.
 {
   "name": "Photosynthesis basics",
   "questionText": "Which organelle carries out photosynthesis?",
-  "createdBy": "user-id-optional",
+  "createdBy": "user-id-required",
   "choices": [
     { "choiceText": "Mitochondria", "isCorrect": false },
     { "choiceText": "Chloroplast", "isCorrect": true }
@@ -186,6 +191,7 @@ Create a new MCQ with choices.
 **Validation:**
 
 - `name` and `questionText` required, non-empty.
+- `createdBy` required (creator's user id).
 - `choices` array length 2–6.
 - Each choice has non-empty `choiceText`.
 - Exactly one choice has `isCorrect: true`.
@@ -196,9 +202,13 @@ Create a new MCQ with choices.
 - Error (400): Validation failure
 - Error (500): Server error
 
-#### GET /api/mcqs/[id]
+#### GET /api/mcqs/[id]?userId={userId}
 
-Fetch a single MCQ with all choices.
+Fetch a single MCQ with all choices. Returns 404 if the MCQ does not exist or is not owned by `userId`.
+
+**Query parameters:**
+
+- `userId` (required) — Requesting user's id; must match `mcq.createdBy`.
 
 **Response:**
 
@@ -256,35 +266,41 @@ Fetch a single MCQ with all choices.
 
 **Errors:**
 
+- 400: `{ "success": false, "error": "User id is required" }`
 - 404: `{ "success": false, "error": "MCQ not found" }`
 - 500: `{ "success": false, "error": "..." }`
 
 #### PUT /api/mcqs/[id]
 
-Update MCQ fields and replace all choices (delete existing choices for the MCQ, insert new set).
+Update MCQ fields and replace all choices (delete existing choices for the MCQ, insert new set). Owner only.
 
-**Request Body:** Same shape as POST (without requiring `createdBy` on update).
+**Request Body:** Same shape as POST plus required `userId` in the body (not `createdBy`).
 
 **Response:**
 
 - Success (200): `{ "success": true, "mcq": { ... } }`
-- Error (400): Validation failure
-- Error (404): MCQ not found
+- Error (400): Validation failure or missing `userId`
+- Error (404): MCQ not found (including not owned by caller)
 - Error (500): Server error
 
-#### DELETE /api/mcqs/[id]
+#### DELETE /api/mcqs/[id]?userId={userId}
 
-Delete an MCQ. Choices and attempts cascade.
+Delete an MCQ. Choices and attempts cascade. Owner only.
+
+**Query parameters:**
+
+- `userId` (required) — Must match `mcq.createdBy`.
 
 **Response:**
 
 - Success (200): `{ "success": true }`
-- Error (404): MCQ not found
+- Error (400): Missing `userId`
+- Error (404): MCQ not found (including not owned by caller)
 - Error (500): Server error
 
 #### POST /api/mcqs/attempt/[id]
 
-Record a user's answer to a question (used from the preview page).
+Record a user's answer to a question (used from the preview page). Only allowed when `userId` owns the MCQ.
 
 **Request Body:**
 
@@ -338,12 +354,12 @@ Record a user's answer to a question (used from the preview page).
 
 | Method | Description |
 |--------|-------------|
-| `listMcqs()` | Return summary list ordered by `updated_at` descending. |
-| `getMcqById(id)` | Fetch MCQ with choices ordered by `sort_order`. Returns `null` if not found. |
+| `listMcqs(userId)` | Return summary list for `created_by = userId`, ordered by `updated_at` descending. |
+| `getMcqById(id, userId?)` | Fetch MCQ with choices. When `userId` is provided, enforces ownership. Returns `null` if not found or not owned. |
 | `createMcq(input)` | Insert MCQ and choices in a transaction-like sequence. Returns full MCQ. |
-| `updateMcq(id, input)` | Update MCQ fields, delete old choices, insert new choices. Refreshes `updated_at`. |
-| `deleteMcq(id)` | Delete MCQ by id (cascade). Throws if not found. |
-| `recordAttempt(mcqId, input)` | Validate choice belongs to MCQ; compute `is_correct`; insert attempt row. |
+| `updateMcq(id, userId, input)` | Owner-only update; deletes prior attempts before replacing choices (avoids FK errors). Refreshes `updated_at`. |
+| `deleteMcq(id, userId)` | Owner-only delete by id (cascade). Throws if not found or not owned. |
+| `recordAttempt(mcqId, input)` | Owner-only; validate choice belongs to MCQ; compute `is_correct`; insert attempt row. |
 
 **Access pattern:**
 
@@ -370,7 +386,7 @@ export async function createMcqService() {
     - **Preview** → `/mcqs/[id]/preview`
     - **Delete** → confirm via `Dialog`, then `DELETE /api/mcqs/[id]`, refresh list.
 - Empty state when no MCQs exist.
-- Fetch list on mount via `GET /api/mcqs`.
+- Fetch list on mount via `GET /api/mcqs?userId=` (from `sessionStorage`).
 
 #### MCQ Create Page (`/mcqs/new`)
 
@@ -389,11 +405,12 @@ export async function createMcqService() {
 
 #### MCQ Edit Page (`/mcqs/[id]/edit`)
 
-- Same form as create, pre-populated from `GET /api/mcqs/[id]`.
-- Additional read-only fields: **ID**, **Created at**, **Updated at**.
-- Save calls `PUT /api/mcqs/[id]`.
+- Same form as create, pre-populated from `GET /api/mcqs/[id]?userId=`.
+- Save calls `PUT /api/mcqs/[id]` with `userId` in the body.
+- On success: show inline success message and remain on the edit page (form refreshes from response).
+- On error: show inline error message and remain on the edit page.
 - Cancel returns to `/mcqs`.
-- 404 handling if MCQ does not exist.
+- 404 handling if MCQ does not exist or belongs to another user.
 
 #### MCQ Preview Page (`/mcqs/[id]/preview`)
 
@@ -558,6 +575,11 @@ src/app/mcqs/[id]/preview/page.test.tsx     # Phase 4 preview page
 | `recordAttempt stores selection and is_correct true` | Correct attempt |
 | `recordAttempt stores is_correct false for wrong answer` | Incorrect attempt |
 | `recordAttempt rejects choice not belonging to MCQ` | Choice ownership validation |
+| `listMcqs returns only MCQs created by the given user` | Per-user list isolation |
+| `getMcqById returns null when MCQ belongs to another user` | Per-user read isolation |
+| `updateMcq rejects MCQs owned by another user` | Per-user update isolation |
+| `deleteMcq rejects MCQs owned by another user` | Per-user delete isolation |
+| `updateMcq succeeds after attempts exist` | Clears attempts before choice replace (FK safe) |
 
 **Status gate:** `npm run test:mcq:phase2` passes.
 
@@ -694,8 +716,9 @@ src/app/mcqs/[id]/preview/page.test.tsx     # Phase 4 preview page
 
 | Test | Acceptance criteria mapped |
 |------|---------------------------|
-| `loads MCQ and PUTs on save` | Edit flow |
-| `shows read-only id and timestamps` | Audit fields |
+| `loads MCQ and PUTs on save` | Edit flow; stays on page with success message |
+| `shows error message and stays on edit page when save fails` | Edit error handling |
+| `does not show id or timestamps on edit form` | Clean edit form |
 
 `src/app/mcqs/[id]/preview/page.test.tsx`
 
@@ -821,7 +844,8 @@ Each criterion maps to one or more automated tests unless marked manual.
 - [x] Row actions menu offers Edit, Preview, and Delete
 - [x] Create new question opens `/mcqs/new` with Save and Cancel
 - [x] MCQ form captures name, question text, and 2–6 choices with one correct answer
-- [x] Edit page shows read-only ID and timestamps
+- [x] Edit page saves inline (success/error messages) without redirecting to the list
+- [x] Each user sees only their own MCQs (list, edit, delete, preview, attempt)
 - [x] Preview page lets the user submit an attempt and shows correct/incorrect
 - [x] Delete removes the MCQ from the list
 - [x] Attempts persist `selected_choice_id` and `is_correct` in `mcq_attempts`
@@ -930,12 +954,25 @@ When working with this PRD:
 
 ## Current Status
 
-**Last Updated:** 2026-09-02
+**Last Updated:** 2026-09-03
 **Current Phase:** — (all phases complete)
 **Status:** COMPLETED
 **Branch:** `feature/mcq-crud` (pushed; deployed to production)
 **Production URL:** https://aisprints-starter.vijay-quizmaker.workers.dev
 **Next Steps:** None for this PRD. Merge `feature/mcq-crud` when ready.
+
+### Post-completion fixes (2026-09-03)
+
+Shipped after initial feature completion, based on user feedback and production issues:
+
+| Fix | Summary |
+|-----|---------|
+| **Per-user MCQ isolation** | `McqService` and all MCQ API routes scope list/read/update/delete/attempt to `created_by` / `userId`. UI passes signed-in user id from `sessionStorage` via `src/lib/client-user.ts` and `src/lib/mcq-request.ts`. |
+| **Edit save UX** | Edit page shows inline success/error messages and stays on `/mcqs/[id]/edit` after save (no redirect to list). |
+| **Production edit 500** | `updateMcq` deletes `mcq_attempts` for the MCQ before replacing choices, avoiding D1 FK violations when a question had preview attempts. |
+| **Edit form cleanup** | Removed id and timestamp read-only fields from the edit form. |
+
+**Verification (post-fix):** `npm run test` — 94/94 passed; `npm run lint` — passed on changed source files; `npm run build` — passed; deployed to production.
 
 ### Phase progress
 
@@ -951,7 +988,7 @@ When working with this PRD:
 
 ### Phase 5 results
 
-- `npm run test` — 83/83 passed (22 test files)
+- `npm run test` — 94/94 passed (22 test files; includes post-completion ownership and edit UX tests)
 - `npm run lint` — passed
 - `npm run build` — passed
 - `npm run preview` — local Workers runtime on `http://127.0.0.1:8787`
@@ -969,7 +1006,7 @@ When working with this PRD:
 All planned deliverables are implemented, tested, and deployed:
 
 - `migrations/0002_create_mcq_tables.sql` — applied locally and on remote D1
-- `src/lib/types/mcq.ts`, `mcq-validation.ts`, `mcq-service.ts`
+- `src/lib/types/mcq.ts`, `mcq-validation.ts`, `mcq-service.ts`, `client-user.ts`, `mcq-request.ts`
 - `src/app/api/mcqs/*` — list, create, get, update, delete, attempt routes
 - `src/components/mcq/mcq-form.tsx`, `mcq-list.tsx`
 - `src/components/ui/dropdown-menu.tsx`
